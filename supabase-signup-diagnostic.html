@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диагностика регистрации — Мамунтвёрс</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#090611;color:#eee6ff}*{box-sizing:border-box}body{margin:0;padding:20px 16px;max-width:680px;margin-inline:auto}h1{font-size:23px;margin:6px 0 12px}.muted{color:#b8a8d7;line-height:1.55}.card{background:#171023;border:1px solid #57327b;border-radius:16px;padding:18px;margin:16px 0}.field{display:block;width:100%;margin:6px 0 13px;padding:12px;border-radius:9px;border:1px solid #684091;background:#0b0714;color:#fff;font:inherit}.btn{border:0;border-radius:10px;background:#7447c5;color:#fff;padding:12px 16px;font-weight:800;font-size:15px}.status{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;background:#0b0812;border-radius:10px;padding:12px;border:1px solid #48305f;margin-top:14px}.wait{color:#e6c77e}.ok{color:#8cf0ad}.bad{color:#ff9bac}label{font-weight:750;font-size:13px}.btn:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<h1>Диагностика регистрации Мамунтвёрс</h1>
+<p class="muted">Эта страница проверяет именно запрос создания аккаунта, а не только доступность сервера. При успешном ответе аккаунт может быть создан и Supabase может отправить письмо. Не отправляй пароль никому и не публикуй скриншот с заполненными полями.</p>
+<div class="card">
+<form id="signupForm">
+<label for="username">Игровой ник (3–16 букв/цифр, дефис или подчёркивание)</label>
+<input class="field" id="username" autocomplete="nickname" minlength="3" maxlength="16" pattern="[A-Za-zА-Яа-яЁё0-9_-]{3,16}" required>
+<label for="email">Твоя электронная почта</label>
+<input class="field" id="email" type="email" autocomplete="email" required>
+<label for="password">Пароль (не менее 8 символов)</label>
+<input class="field" id="password" type="password" autocomplete="new-password" minlength="8" required>
+<button class="btn" id="submitBtn" type="submit">Проверить регистрацию</button>
+</form>
+<div id="status" class="status wait" role="status">Форма готова. После нажатия будет отправлен реальный запрос в Supabase.</div>
+</div>
+<p class="muted">Если появится HTTP-код, ориентируйся на сообщение об ошибке. Если будет «Failed to fetch», запрос не получил читаемый ответ в браузере. Встроенная почта Supabase может отказывать адресам, которые не входят в команду проекта; в таком случае обычно показывается отдельная ошибка об адресе почты.</p>
+<script>
+(function(){
+ const projectUrl='https://bnsucycgdkfohcbkwzax.supabase.co';
+ const publishableKey='sb_publishable_xwIYSXdZnBKRPlzXOuNWbQ_5nmZ_2GO';
+ const form=document.getElementById('signupForm'),box=document.getElementById('status'),btn=document.getElementById('submitBtn');
+ form.addEventListener('submit',async function(ev){
+  ev.preventDefault();
+  const username=document.getElementById('username').value.trim();
+  const email=document.getElementById('email').value.trim().toLowerCase();
+  const password=document.getElementById('password').value;
+  if(!/^[A-Za-zА-Яа-яЁё0-9_-]{3,16}$/.test(username)){box.className='status bad';box.textContent='Неверный формат ника.';return;}
+  btn.disabled=true;box.className='status wait';box.textContent='Отправляю запрос регистрации…';
+  try{
+   const response=await fetch(projectUrl+'/auth/v1/signup',{method:'POST',headers:{'apikey':publishableKey,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:password,data:{username:username}})});
+   const raw=await response.text();
+   let data;try{data=JSON.parse(raw)}catch(_){data={raw:raw.slice(0,1000)}}
+   if(response.ok){
+    const user=data.user||data;
+    const hasUser=!!(user&&user.id);
+    box.className='status ok';
+    box.textContent='HTTP '+response.status+' — запрос регистрации принят.\n'+(hasUser?'Supabase вернул данные пользователя.':'Ответ получен, но объект пользователя не найден.')+'\n'+(data.session?'Сессия создана.':'Сессия не создана; при включённом Confirm email это ожидаемо до подтверждения.')+'\n\nСледующий шаг: проверь почту. Не отправляй пароль никому.\n\nКод ответа: '+JSON.stringify({id:user&&user.id?user.id:'есть/нет',email_confirmed_at:user&&user.email_confirmed_at?user.email_confirmed_at:null,identities_count:user&&Array.isArray(user.identities)?user.identities.length:undefined},null,2);
+   }else{
+    const details={status:response.status};
+    for(const k of ['message','error','error_description','msg','code','hint'])if(data&&data[k]!==undefined)details[k]=data[k];
+    if(Object.keys(details).length===1)details.response=data;
+    box.className='status bad';box.textContent='Supabase ответил ошибкой.\n'+JSON.stringify(details,null,2);
+   }
+  }catch(err){box.className='status bad';box.textContent='ЗАПРОС НЕ ПОЛУЧИЛ HTTP-ОТВЕТ\n'+String(err&&err.message||err)+'\n\nВозможна сетевая ошибка или блокировка CORS на запросе регистрации.';}
+  finally{btn.disabled=false;document.getElementById('password').value='';}
+ });
+})();
+</script>
+</body>
+</html>
