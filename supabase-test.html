@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка Supabase — Мамунтвёрс</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#090611;color:#eee6ff}
+body{margin:0;padding:24px 16px;max-width:680px;margin-inline:auto}
+.card{background:#171023;border:1px solid #57327b;border-radius:16px;padding:18px;margin:16px 0}
+h1{font-size:23px;margin:8px 0 12px}.muted{color:#b8a8d7;line-height:1.55}.status{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;background:#0b0812;border-radius:10px;padding:12px;border:1px solid #48305f}
+.ok{color:#8cf0ad}.bad{color:#ff9bac}.wait{color:#e6c77e}.btn{display:inline-block;border:0;border-radius:10px;background:#7447c5;color:white;padding:11px 15px;font-weight:800;font-size:15px}
+</style>
+</head>
+<body>
+<h1>Проверка подключения Мамунтвёрс</h1>
+<p class="muted">Эта страница проверяет доступность Supabase из браузера сайта. Она не регистрирует пользователя и не отправляет письмо.</p>
+<div class="card">
+  <div id="status" class="status wait">Проверяю соединение…</div>
+  <p class="muted">Если результат покажет HTTP 200 — адрес, публичный ключ и браузерный запрос работают. Если появится «Failed to fetch», это укажет на сетевую ошибку или блокировку CORS.</p>
+  <button class="btn" id="again" type="button">Проверить ещё раз</button>
+</div>
+<script>
+(async function(){
+ const projectUrl='https://bnsucycgdkfohcbkwzax.supabase.co';
+ const publishableKey='sb_publishable_xwIYSXdZnBKRPlzXOuNWbQ_5nmZ_2GO';
+ const box=document.getElementById('status');
+ async function test(){
+  box.className='status wait';box.textContent='Проверяю соединение…';
+  try{
+   const response=await fetch(projectUrl+'/auth/v1/health',{method:'GET',headers:{apikey:publishableKey}});
+   const body=await response.text();
+   if(response.ok){box.className='status ok';box.textContent='УСПЕХ: HTTP '+response.status+'\nSupabase отвечает из браузера этой страницы.\nОтвет сервера: '+body;}
+   else{box.className='status bad';box.textContent='Сервер ответил, но с ошибкой. HTTP '+response.status+'\n'+body+'\n\nПришли этот результат.';}
+  }catch(e){box.className='status bad';box.textContent='ЗАПРОС НЕ ПРОШЁЛ\n'+String(e&&e.message||e)+'\n\nБраузер не получил доступный ответ. Это может быть CORS, сеть или неверный адрес проекта. Пришли этот результат.';}
+ }
+ document.getElementById('again').addEventListener('click',test);
+ test();
+})();
+</script>
+</body>
+</html>
